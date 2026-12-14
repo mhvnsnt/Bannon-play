@@ -188939,46 +188939,104 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 </script>
 <!-- BANNON_ANIMFIX:END -->
 
-<!-- M SPAWN crowd wiring patch -->
+<!-- M SPAWN Slice 1 builder + crowd patch v2 (boss order 2026-12-14) -->
 <script>
-/* M SPAWN crowd wiring patch (boss law 2026-12-14).
-   Proof defect: pale blocky mannequins despite 160 audience GLBs packed.
-   Causes in BANNON_v150 crowd brick: (1) persisted localStorage mode can pin
-   procedural '2k'; (2) while real GLBs load (or if ANY of 32 textured bodies
-   fails - all-or-nothing ensureRealAssets) the OLD blocky crowd stays up;
-   (3) distance LOD tiers 3/4 (~138/107 tris) read as mannequins.
-   Patch: force '2k-real', cap LOD tier at 2, poll status, rebuild + hide old
-   crowd once real assets are ready, retry on error. Append-only, no engine edits. */
+/* M SPAWN crowd wiring patch v2 (boss law 2026-12-14).
+   Proof defect: pale blocky mannequins despite 160 audience GLBs packed
+   AND verified 160/160 in Bannon-play (sizes match local).
+   ROOT CAUSE (found 2026-12-14): two stale bricks force procedural '2k'
+   AFTER the crowd brick defaults to '2k-real':
+     (a) duplicate applyArena brick (~4.46M) `var want = crowdMode || '2k'`
+         with stale comment "only C_00 child body in hand";
+     (b) show-assembly default def (~11.67M) `crowd:{def:'RAW',mode:'2k'}`
+         applied via setCrowdMode(def.arena.crowd.mode) at match setup.
+   Patch v1 only polled until ready, then stopped — the match-start flip
+   to '2k' happened after, restoring procedural mannequins.
+   v2: permanently wrap setCrowdMode remapping '2k'->'2k-real', guard
+   interval never stops, hide old crowd whenever real is ready, retry on
+   error, lift crowd materials (emissiveMap=map) so textured fans read in
+   the intentionally dark arena (ambient 0.22), add modest fill lights. */
 (function () {
   'use strict';
   try { localStorage.setItem('bannon_crowd_mode', '2k-real'); } catch (e) {}
   try { if (localStorage.getItem('bannon_crowd_2k') === '0') localStorage.removeItem('bannon_crowd_2k'); } catch (e) {}
   window.BANNON_CROWD_MODE = '2k-real';
   window.CROWD_LOD_MAX = 2;
-  var tries = 0;
-  var iv = setInterval(function () {
-    tries++;
+
+  function wrapSetter(obj) {
+    if (!obj || !obj.setCrowdMode || obj.setCrowdMode.__mspawnGuard) return;
+    var orig = obj.setCrowdMode;
+    var wrapped = function (m) {
+      if (m === '2k' || m === 'auto') m = '2k-real'; /* stale bricks forcing procedural */
+      return orig.call(obj, m);
+    };
+    wrapped.__mspawnGuard = true;
+    obj.setCrowdMode = wrapped;
+  }
+
+  var lightsAdded = false;
+  function addFillLights() {
+    if (lightsAdded) return;
+    try {
+      var T = window.THREE;
+      var scene = window.scene || (typeof scene !== 'undefined' ? scene : null);
+      if (!T || !scene) return;
+      var hemi = new T.HemisphereLight(0xbfd4ff, 0x40301c, 0.55);
+      hemi.name = 'MSPAWN_FILL_HEMI';
+      scene.add(hemi);
+      var amb = new T.AmbientLight(0xffffff, 0.28);
+      amb.name = 'MSPAWN_FILL_AMB';
+      scene.add(amb);
+      lightsAdded = true;
+    } catch (e) {}
+  }
+
+  function liftCrowdMaterials(C) {
+    try {
+      var g = C._debug && C._debug.getGroup && C._debug.getGroup();
+      if (!g) return;
+      g.traverse(function (o) {
+        if (o.isInstancedMesh && o.material && o.material.map && !o.material.userData.mspawnLift) {
+          o.material.emissiveMap = o.material.map;
+          if (o.material.emissive) o.material.emissive.setHex(0x5a5a5a);
+          o.material.userData.mspawnLift = true;
+          o.material.needsUpdate = true;
+        }
+      });
+    } catch (e) {}
+  }
+
+  var announced = false;
+  setInterval(function () {
     var C = window.BANNON_CROWD_2K;
-    if (!C || !C.status) { if (tries > 120) clearInterval(iv); return; }
+    wrapSetter(C);
+    wrapSetter(window.BANNON_2K_CROWD);
+    addFillLights();
+    if (!C || !C.status) return;
     var st;
     try { st = C.status(); } catch (e) { return; }
-    if (st.crowdMode !== '2k-real' && C.setCrowdMode) { try { C.setCrowdMode('2k-real'); } catch (e) {} }
+    if (st.crowdMode !== '2k-real') { try { C.setCrowdMode('2k-real'); } catch (e) {} }
     if (st.realAssets === 'ready') {
       try { (window.__crowdIMs || []).forEach(function (im) { im.visible = false; }); } catch (e) {}
-      if (!st.fans || st.lodHighestLoaded > 2) { try { C.rebuild(); } catch (e) {} }
-      try { console.log('[MSPAWN crowd] real crowd ready, fans=' + st.fans + ' lodMix=' + JSON.stringify(st.lodTierMix)); } catch (e) {}
-      clearInterval(iv);
+      try {
+        var K = window.BANNON_KAYKIT;
+        if (K && K.members) K.members.forEach(function (m) { if (m.group) m.group.visible = false; });
+      } catch (e) {}
+      if (!st.fans) { try { C.rebuild(); } catch (e) {} }
+      liftCrowdMaterials(C);
+      if (!announced && st.fans) {
+        announced = true;
+        try { console.log('[MSPAWN crowd] real crowd ready, fans=' + st.fans + ' lodMix=' + JSON.stringify(st.lodTierMix)); } catch (e) {}
+      }
     } else if (st.realAssets === 'error') {
+      announced = false;
       try { console.warn('[MSPAWN crowd] real assets error, retrying:', st.realAssetsError); } catch (e) {}
-      try { C.onArenaBuilt(); } catch (e) {} /* ensureRealAssets retries from error state */
-      if (tries > 120) clearInterval(iv);
-    } else if (tries > 120) clearInterval(iv);
+      try { C.onArenaBuilt(); } catch (e) {}
+    }
   }, 1000);
 })();
 
 </script>
-<!-- /M SPAWN crowd patch -->
-<!-- M SPAWN Slice 1 builder -->
 <script>
 /* M SPAWN — Slice 1 builder brick for Bannon (boss order 2026-12-14).
    In-match BUILD panel: picture-card tray, tap-to-place on ring-side grid,
@@ -189000,7 +189058,10 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   var CATALOG = [
     /* w = max footprint (m). Scale is min(height-fit, footprint-fit): height-only
        scaling made the square 2x2 KayKit table a huge flat slab (proof defect). */
-    { id: 'table',     label: 'TABLE',     kind: 'prop',    h: 0.78, w: 1.9, url: 'assets/reference/wwe2k26/glb/arena/9404_announcer_table.glb', glyph: '▭', hue: 28 },
+    /* TABLE = wood KayKit table (texture avg 153,133,119). The 9404 announcer
+       desk texture is near-black in source (avg 35,32,34) — proof read as a
+       dark slab; it stays available as DESK via 0006. */
+    { id: 'table',     label: 'TABLE',     kind: 'prop',    h: 0.78, w: 1.9, url: 'assets/models/arena_props/table_medium.gltf.glb', glyph: '▭', hue: 28 },
     { id: 'announcer', label: 'DESK',      kind: 'prop',    h: 1.1,  w: 2.6, url: 'assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb', glyph: '▬', hue: 210 },
     { id: 'barricade', label: 'BARRICADE', kind: 'prop',    h: 1.1,  w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_full_a.glb', glyph: '▦', hue: 265 },
     { id: 'ledbar',    label: 'LED WALL',  kind: 'prop',    h: 1.2,  w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_modern_led_lod1.glb', glyph: '▩', hue: 300 },
@@ -189089,6 +189150,13 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
               if (o.isMesh) {
                 o.castShadow = true;
                 if (o.material && o.material.clone) o.material = o.material.clone();
+                /* arena ambient is intentionally near-black; self-lift placed
+                   props via emissiveMap so they read at ring-side */
+                if (o.material && o.material.map && o.material.emissive) {
+                  o.material.emissiveMap = o.material.map;
+                  o.material.emissive.setHex(0x3a3a3a);
+                  o.material.needsUpdate = true;
+                }
               }
             });
             holder.remove(ph);
@@ -189111,7 +189179,7 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
           if (!o.material.userData.mspawnCloned && o.material.clone) {
             o.material = o.material.clone(); o.material.userData.mspawnCloned = true;
           }
-          try { o.material.emissive.setHex(it === selected ? 0x2a1a00 : 0x000000); } catch (e) {}
+          try { o.material.emissive.setHex(it === selected ? 0x6a4a1a : (o.material.emissiveMap ? 0x3a3a3a : 0x000000)); } catch (e) {}
         }
       });
     });
