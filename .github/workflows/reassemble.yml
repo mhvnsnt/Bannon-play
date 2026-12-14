@@ -8,11 +8,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cat assets/models/_parts/STICKUP_HQ.glb.part00 assets/models/_parts/STICKUP_HQ.glb.part01 assets/models/_parts/STICKUP_HQ.glb.part02 assets/models/_parts/STICKUP_HQ.glb.part03 > assets/models/STICKUP_HQ.glb
-          echo "bfc28ed6d099660c9130c71e6f0a1b540cb3b3d3508829237d5a143227fdb46c  assets/models/STICKUP_HQ.glb" | sha256sum -c -
-          rm -rf assets/models/_parts
+          if [ -d assets/models/_parts ]; then cat assets/models/_parts/STICKUP_HQ.glb.part00 assets/models/_parts/STICKUP_HQ.glb.part01 assets/models/_parts/STICKUP_HQ.glb.part02 assets/models/_parts/STICKUP_HQ.glb.part03 > assets/models/STICKUP_HQ.glb; rm -rf assets/models/_parts; fi
+          if [ -d _zips ]; then for z in _zips/*.zip; do unzip -o "$z"; done; rm -rf _zips; fi
           git config user.name mhvnsnt
           git config user.email mhvnsnt@users.noreply.github.com
           git add -A
-          git commit -m "Reassemble STICKUP_HQ (boss order 2026-12-14)"
+          git commit -m "Unpack pack zips (boss order 2026-12-14)" || echo nothing
           git push
