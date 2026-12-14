@@ -1,0 +1,15 @@
+name: Rename game file
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git mv browser-download-20261214T062033.508334752Z-0-BANNON_v150.html index.html
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git commit -m "Rename game file to index.html (boss order 2026-12-14)"
+          git push
