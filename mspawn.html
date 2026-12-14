@@ -189055,32 +189055,45 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   var ASSET_BASE = (window.MSPAWN_ASSET_BASE || '');
 
   /* Packed asset catalog (names verified in bannon-pack / Bannon-play). */
+  /* Boss order 2026-12-14: real WWE 2K weapons/props only — KayKit blocky
+     table/barrel/torch removed. Weapon GLBs live in Bannon repo
+     assets/models/2k26/weapons/ (60 GLBs, connector-verified); download
+     queue in WEAPONS_INVENTORY.md until packed into Bannon-play. */
   var CATALOG = [
-    /* w = max footprint (m). Scale is min(height-fit, footprint-fit): height-only
-       scaling made the square 2x2 KayKit table a huge flat slab (proof defect). */
-    /* TABLE = wood KayKit table (texture avg 153,133,119). The 9404 announcer
-       desk texture is near-black in source (avg 35,32,34) — proof read as a
-       dark slab; it stays available as DESK via 0006. */
-    { id: 'table',     label: 'TABLE',     kind: 'prop',    h: 0.78, w: 1.9, url: 'assets/models/arena_props/table_medium.gltf.glb', glyph: '▭', hue: 28 },
-    { id: 'announcer', label: 'DESK',      kind: 'prop',    h: 1.1,  w: 2.6, url: 'assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb', glyph: '▬', hue: 210 },
-    { id: 'barricade', label: 'BARRICADE', kind: 'prop',    h: 1.1,  w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_full_a.glb', glyph: '▦', hue: 265 },
-    { id: 'ledbar',    label: 'LED WALL',  kind: 'prop',    h: 1.2,  w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_modern_led_lod1.glb', glyph: '▩', hue: 300 },
-    { id: 'barrel',    label: 'BARREL',    kind: 'prop',    h: 0.9,  w: 0.8, url: 'assets/models/arena_props/barrel_large.gltf.glb', glyph: '⬢', hue: 18 },
-    { id: 'stairs',    label: 'STAIRS',    kind: 'prop',    h: 1.2,  w: 1.6, url: 'assets/reference/wwe2k26/glb/arena/stairs.glb', glyph: '⌐', hue: 200 },
-    { id: 'chair',     label: 'CHAIR',     kind: 'prop',    h: 0.9,  w: 0.7, url: 'assets/reference/wwe2k26/glb/arena/arena_chair.glb', glyph: '⌑', hue: 160 },
-    { id: 'torch',     label: 'TORCH',     kind: 'prop',    h: 1.6,  w: 0.7, url: 'assets/models/arena_props/torch_mounted.gltf.glb', glyph: '♨', hue: 36 },
-    { id: 'light',     label: 'LIGHT RIG', kind: 'prop',    h: 3.2,  w: 3.2, url: 'assets/reference/wwe2k26/glb/arena/9271_light_rig.glb', glyph: '✦', hue: 48 },
-    { id: 'search',    label: 'SEARCHLIGHT', kind: 'prop',  h: 2.2,  w: 1.6, url: 'assets/reference/wwe2k26/glb/arena/9282_search_light.glb', glyph: '☀', hue: 54 },
-    { id: 'titantron', label: 'TITANTRON', kind: 'prop',    h: 4.5,  w: 6.0, url: 'assets/reference/wwe2k26/glb/arena/titantron.glb', glyph: '▣', hue: 280 },
-    { id: 'entrance',  label: 'ENTRANCE',  kind: 'prop',    h: 3.5,  w: 5.0, url: 'assets/reference/wwe2k26/glb/arena/2910_bw_entrance.glb', glyph: '⌂', hue: 190 },
-    { id: 'crowd',     label: 'CROWD',     kind: 'crowd',   h: 1.7,  url: 'assets/reference/wwe2k26/glb/audience/C_00_textured.glb', glyph: '♟', hue: 130 },
-    { id: 'crowd2',    label: 'CROWD F',   kind: 'crowd',   h: 1.65, url: 'assets/reference/wwe2k26/glb/audience/F_00_textured.glb', glyph: '♟', hue: 330 },
-    { id: 'bannon',    label: 'BANNON',    kind: 'wrestler', h: 1.9, url: 'assets/models/BANNON_rigged.glb', img: 'assets/portraits/BANNON.png' },
-    { id: 'viper',     label: 'VIPER',     kind: 'wrestler', h: 1.8, url: 'assets/models/VIPER.glb', img: 'assets/portraits/VIPER.png' },
-    { id: 'titan',     label: 'TITAN',     kind: 'wrestler', h: 2.1, url: 'assets/models/TITAN.glb', img: 'assets/portraits/TITAN.png' },
-    { id: 'kage',      label: 'KAGE',      kind: 'wrestler', h: 1.8, url: 'assets/models/KAGE_rigged.glb', img: 'assets/portraits/KAGE.png' },
-    { id: 'golem',     label: 'GOLEM',     kind: 'wrestler', h: 2.2, url: 'assets/models/GOLEM_rigged.glb', img: 'assets/portraits/GOLEM.png' },
-    { id: 'jager',     label: 'JAGER',     kind: 'wrestler', h: 1.9, url: 'assets/models/JAGER.glb', glyph: 'J', hue: 0 }
+    { id: 'table', label: 'TABLE', kind: 'prop', h: 0.78, w: 1.9, url: 'assets/models/2k26/weapons/0005-table.glb', glyph: '▭', hue: 28 },
+    { id: 'ladder', label: 'LADDER', kind: 'prop', h: 2.4, w: 1.0, url: 'assets/models/2k26/weapons/0011-ladder.glb', glyph: 'H', hue: 200 },
+    { id: 'ladder12', label: 'LADDER 12FT', kind: 'prop', h: 3.6, w: 1.2, url: 'assets/models/2k26/weapons/0161-ladder-12ft.glb', glyph: 'H', hue: 24 },
+    { id: 'chair', label: 'STEEL CHAIR', kind: 'prop', h: 0.9, w: 0.7, url: 'assets/models/2k26/weapons/0004-dent-able-chair-black.glb', glyph: '⌑', hue: 160 },
+    { id: 'kendo', label: 'KENDO STICK', kind: 'prop', h: 1.1, w: 0.3, url: 'assets/models/2k26/weapons/4112-kendo-stick.glb', glyph: '/', hue: 36 },
+    { id: 'sledge', label: 'SLEDGEHAMMER', kind: 'prop', h: 0.9, w: 0.4, url: 'assets/models/2k26/weapons/2989-hhh-sledgehammer.glb', glyph: 'T', hue: 0 },
+    { id: 'trashcan', label: 'TRASH CAN', kind: 'prop', h: 0.8, w: 0.6, url: 'assets/models/2k26/weapons/0167-trash-can.glb', glyph: '⬢', hue: 140 },
+    { id: 'trashlid', label: 'TRASH LID', kind: 'prop', h: 0.5, w: 0.6, url: 'assets/models/2k26/weapons/4326-trash-lid.glb', glyph: '○', hue: 140 },
+    { id: 'stopsign', label: 'STOP SIGN', kind: 'prop', h: 0.8, w: 0.7, url: 'assets/models/2k26/weapons/4322-stop-sign.glb', glyph: '⬣', hue: 0 },
+    { id: 'barbedbat', label: 'BARBED BAT', kind: 'prop', h: 0.9, w: 0.3, url: 'assets/models/2k26/weapons/4118-barbed-wire-bat.glb', glyph: '/', hue: 300 },
+    { id: 'bat', label: 'BASEBALL BAT', kind: 'prop', h: 0.9, w: 0.3, url: 'assets/models/2k26/weapons/4029-baseball-bat.glb', glyph: '/', hue: 28 },
+    { id: 'guitar', label: 'GUITAR', kind: 'prop', h: 1.0, w: 0.5, url: 'assets/models/2k26/weapons/6333-elias-samson-guitar.glb', glyph: '♪', hue: 280 },
+    { id: 'shovel', label: 'SHOVEL', kind: 'prop', h: 1.2, w: 0.4, url: 'assets/models/2k26/weapons/4113-shovel.glb', glyph: '†', hue: 90 },
+    { id: 'crutch', label: 'CRUTCH', kind: 'prop', h: 1.2, w: 0.4, url: 'assets/models/2k26/weapons/4115-crutch.glb', glyph: '†', hue: 190 },
+    { id: 'lighttube', label: 'LIGHT TUBE', kind: 'prop', h: 1.2, w: 0.2, url: 'assets/models/2k26/weapons/4116-light-tube.glb', glyph: '|', hue: 180 },
+    { id: 'twoxfour', label: '2X4', kind: 'prop', h: 1.2, w: 0.3, url: 'assets/models/2k26/weapons/0151-2x4.glb', glyph: '▬', hue: 28 },
+    { id: 'announcer', label: 'DESK', kind: 'prop', h: 1.1, w: 2.6, url: 'assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb', glyph: '▬', hue: 210 },
+    { id: 'barricade', label: 'BARRICADE', kind: 'prop', h: 1.1, w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_full_a.glb', glyph: '▦', hue: 265 },
+    { id: 'ledbar', label: 'LED WALL', kind: 'prop', h: 1.2, w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_modern_led_lod1.glb', glyph: '▩', hue: 300 },
+    { id: 'stairs', label: 'STAIRS', kind: 'prop', h: 1.2, w: 1.6, url: 'assets/reference/wwe2k26/glb/arena/stairs.glb', glyph: '⌐', hue: 200 },
+    { id: 'fence', label: 'CHAIN FENCE', kind: 'prop', h: 2.2, w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/9383_chain_link_fence.glb', glyph: '▦', hue: 200 },
+    { id: 'ringbell', label: 'RING BELL', kind: 'prop', h: 0.5, w: 0.6, url: 'assets/reference/wwe2k26/glb/arena/0003_ringbell.glb', glyph: '◔', hue: 48 },
+    { id: 'light', label: 'LIGHT RIG', kind: 'prop', h: 3.2, w: 3.2, url: 'assets/reference/wwe2k26/glb/arena/9271_light_rig.glb', glyph: '✦', hue: 48 },
+    { id: 'search', label: 'SEARCHLIGHT', kind: 'prop', h: 2.2, w: 1.6, url: 'assets/reference/wwe2k26/glb/arena/9282_search_light.glb', glyph: '☀', hue: 54 },
+    { id: 'titantron', label: 'TITANTRON', kind: 'prop', h: 4.5, w: 6.0, url: 'assets/reference/wwe2k26/glb/arena/titantron.glb', glyph: '▣', hue: 280 },
+    { id: 'entrance', label: 'ENTRANCE', kind: 'prop', h: 3.5, w: 5.0, url: 'assets/reference/wwe2k26/glb/arena/2910_bw_entrance.glb', glyph: '⌂', hue: 190 },
+    { id: 'crowd', label: 'CROWD', kind: 'crowd', h: 1.7, url: 'assets/reference/wwe2k26/glb/audience/C_00_textured.glb', glyph: '♟', hue: 130 },
+    { id: 'crowd2', label: 'CROWD F', kind: 'crowd', h: 1.65, url: 'assets/reference/wwe2k26/glb/audience/F_00_textured.glb', glyph: '♟', hue: 330 },
+    { id: 'bannon', label: 'BANNON', kind: 'wrestler', h: 1.9, url: 'assets/models/BANNON_rigged.glb', img: 'assets/portraits/BANNON.png' },
+    { id: 'viper', label: 'VIPER', kind: 'wrestler', h: 1.8, url: 'assets/models/VIPER.glb', img: 'assets/portraits/VIPER.png' },
+    { id: 'titan', label: 'TITAN', kind: 'wrestler', h: 2.1, url: 'assets/models/TITAN.glb', img: 'assets/portraits/TITAN.png' },
+    { id: 'kage', label: 'KAGE', kind: 'wrestler', h: 1.8, url: 'assets/models/KAGE_rigged.glb', img: 'assets/portraits/KAGE.png' },
+    { id: 'golem', label: 'GOLEM', kind: 'wrestler', h: 2.2, url: 'assets/models/GOLEM_rigged.glb', img: 'assets/portraits/GOLEM.png' },
+    { id: 'jager', label: 'JAGER', kind: 'wrestler', h: 1.9, url: 'assets/models/JAGER.glb', glyph: 'J', hue: 0 }
   ];
   var byId = {};
   CATALOG.forEach(function (c) { byId[c.id] = c; });
