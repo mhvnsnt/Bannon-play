@@ -1,0 +1,18 @@
+name: reassemble-big-models
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cat assets/models/_parts/STICKUP_HQ.glb.part00 assets/models/_parts/STICKUP_HQ.glb.part01 assets/models/_parts/STICKUP_HQ.glb.part02 assets/models/_parts/STICKUP_HQ.glb.part03 > assets/models/STICKUP_HQ.glb
+          echo "bfc28ed6d099660c9130c71e6f0a1b540cb3b3d3508829237d5a143227fdb46c  assets/models/STICKUP_HQ.glb" | sha256sum -c -
+          rm -rf assets/models/_parts
+          git config user.name mhvnsnt
+          git config user.email mhvnsnt@users.noreply.github.com
+          git add -A
+          git commit -m "Reassemble STICKUP_HQ (boss order 2026-12-14)"
+          git push
