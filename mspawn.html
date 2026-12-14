@@ -188939,7 +188939,46 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 </script>
 <!-- BANNON_ANIMFIX:END -->
 
-<!-- M SPAWN Slice 1 builder (boss order 2026-12-14) -->
+<!-- M SPAWN crowd wiring patch -->
+<script>
+/* M SPAWN crowd wiring patch (boss law 2026-12-14).
+   Proof defect: pale blocky mannequins despite 160 audience GLBs packed.
+   Causes in BANNON_v150 crowd brick: (1) persisted localStorage mode can pin
+   procedural '2k'; (2) while real GLBs load (or if ANY of 32 textured bodies
+   fails - all-or-nothing ensureRealAssets) the OLD blocky crowd stays up;
+   (3) distance LOD tiers 3/4 (~138/107 tris) read as mannequins.
+   Patch: force '2k-real', cap LOD tier at 2, poll status, rebuild + hide old
+   crowd once real assets are ready, retry on error. Append-only, no engine edits. */
+(function () {
+  'use strict';
+  try { localStorage.setItem('bannon_crowd_mode', '2k-real'); } catch (e) {}
+  try { if (localStorage.getItem('bannon_crowd_2k') === '0') localStorage.removeItem('bannon_crowd_2k'); } catch (e) {}
+  window.BANNON_CROWD_MODE = '2k-real';
+  window.CROWD_LOD_MAX = 2;
+  var tries = 0;
+  var iv = setInterval(function () {
+    tries++;
+    var C = window.BANNON_CROWD_2K;
+    if (!C || !C.status) { if (tries > 120) clearInterval(iv); return; }
+    var st;
+    try { st = C.status(); } catch (e) { return; }
+    if (st.crowdMode !== '2k-real' && C.setCrowdMode) { try { C.setCrowdMode('2k-real'); } catch (e) {} }
+    if (st.realAssets === 'ready') {
+      try { (window.__crowdIMs || []).forEach(function (im) { im.visible = false; }); } catch (e) {}
+      if (!st.fans || st.lodHighestLoaded > 2) { try { C.rebuild(); } catch (e) {} }
+      try { console.log('[MSPAWN crowd] real crowd ready, fans=' + st.fans + ' lodMix=' + JSON.stringify(st.lodTierMix)); } catch (e) {}
+      clearInterval(iv);
+    } else if (st.realAssets === 'error') {
+      try { console.warn('[MSPAWN crowd] real assets error, retrying:', st.realAssetsError); } catch (e) {}
+      try { C.onArenaBuilt(); } catch (e) {} /* ensureRealAssets retries from error state */
+      if (tries > 120) clearInterval(iv);
+    } else if (tries > 120) clearInterval(iv);
+  }, 1000);
+})();
+
+</script>
+<!-- /M SPAWN crowd patch -->
+<!-- M SPAWN Slice 1 builder -->
 <script>
 /* M SPAWN — Slice 1 builder brick for Bannon (boss order 2026-12-14).
    In-match BUILD panel: picture-card tray, tap-to-place on ring-side grid,
@@ -188959,18 +188998,20 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
 
   /* Packed asset catalog (names verified in bannon-pack / Bannon-play). */
   var CATALOG = [
-    { id: 'table',     label: 'TABLE',     kind: 'prop',    h: 0.9,  url: 'assets/models/arena_props/table_medium.gltf.glb', glyph: '▭', hue: 28 },
-    { id: 'announcer', label: 'DESK',      kind: 'prop',    h: 1.1,  url: 'assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb', glyph: '▬', hue: 210 },
-    { id: 'barricade', label: 'BARRICADE', kind: 'prop',    h: 1.1,  url: 'assets/reference/wwe2k26/glb/arena/barricade_full_a.glb', glyph: '▦', hue: 265 },
-    { id: 'ledbar',    label: 'LED WALL',  kind: 'prop',    h: 1.2,  url: 'assets/reference/wwe2k26/glb/arena/barricade_modern_led_lod1.glb', glyph: '▩', hue: 300 },
-    { id: 'barrel',    label: 'BARREL',    kind: 'prop',    h: 0.9,  url: 'assets/models/arena_props/barrel_large.gltf.glb', glyph: '⬢', hue: 18 },
-    { id: 'stairs',    label: 'STAIRS',    kind: 'prop',    h: 1.2,  url: 'assets/reference/wwe2k26/glb/arena/stairs.glb', glyph: '⌐', hue: 200 },
-    { id: 'chair',     label: 'CHAIR',     kind: 'prop',    h: 0.9,  url: 'assets/reference/wwe2k26/glb/arena/arena_chair.glb', glyph: '⌑', hue: 160 },
-    { id: 'torch',     label: 'TORCH',     kind: 'prop',    h: 1.6,  url: 'assets/models/arena_props/torch_mounted.gltf.glb', glyph: '♨', hue: 36 },
-    { id: 'light',     label: 'LIGHT RIG', kind: 'prop',    h: 3.2,  url: 'assets/reference/wwe2k26/glb/arena/9271_light_rig.glb', glyph: '✦', hue: 48 },
-    { id: 'search',    label: 'SEARCHLIGHT', kind: 'prop',  h: 2.2,  url: 'assets/reference/wwe2k26/glb/arena/9282_search_light.glb', glyph: '☀', hue: 54 },
-    { id: 'titantron', label: 'TITANTRON', kind: 'prop',    h: 4.5,  url: 'assets/reference/wwe2k26/glb/arena/titantron.glb', glyph: '▣', hue: 280 },
-    { id: 'entrance',  label: 'ENTRANCE',  kind: 'prop',    h: 3.5,  url: 'assets/reference/wwe2k26/glb/arena/2910_bw_entrance.glb', glyph: '⌂', hue: 190 },
+    /* w = max footprint (m). Scale is min(height-fit, footprint-fit): height-only
+       scaling made the square 2x2 KayKit table a huge flat slab (proof defect). */
+    { id: 'table',     label: 'TABLE',     kind: 'prop',    h: 0.78, w: 1.9, url: 'assets/reference/wwe2k26/glb/arena/9404_announcer_table.glb', glyph: '▭', hue: 28 },
+    { id: 'announcer', label: 'DESK',      kind: 'prop',    h: 1.1,  w: 2.6, url: 'assets/reference/wwe2k26/glb/arena/0006_announcer_table.glb', glyph: '▬', hue: 210 },
+    { id: 'barricade', label: 'BARRICADE', kind: 'prop',    h: 1.1,  w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_full_a.glb', glyph: '▦', hue: 265 },
+    { id: 'ledbar',    label: 'LED WALL',  kind: 'prop',    h: 1.2,  w: 2.4, url: 'assets/reference/wwe2k26/glb/arena/barricade_modern_led_lod1.glb', glyph: '▩', hue: 300 },
+    { id: 'barrel',    label: 'BARREL',    kind: 'prop',    h: 0.9,  w: 0.8, url: 'assets/models/arena_props/barrel_large.gltf.glb', glyph: '⬢', hue: 18 },
+    { id: 'stairs',    label: 'STAIRS',    kind: 'prop',    h: 1.2,  w: 1.6, url: 'assets/reference/wwe2k26/glb/arena/stairs.glb', glyph: '⌐', hue: 200 },
+    { id: 'chair',     label: 'CHAIR',     kind: 'prop',    h: 0.9,  w: 0.7, url: 'assets/reference/wwe2k26/glb/arena/arena_chair.glb', glyph: '⌑', hue: 160 },
+    { id: 'torch',     label: 'TORCH',     kind: 'prop',    h: 1.6,  w: 0.7, url: 'assets/models/arena_props/torch_mounted.gltf.glb', glyph: '♨', hue: 36 },
+    { id: 'light',     label: 'LIGHT RIG', kind: 'prop',    h: 3.2,  w: 3.2, url: 'assets/reference/wwe2k26/glb/arena/9271_light_rig.glb', glyph: '✦', hue: 48 },
+    { id: 'search',    label: 'SEARCHLIGHT', kind: 'prop',  h: 2.2,  w: 1.6, url: 'assets/reference/wwe2k26/glb/arena/9282_search_light.glb', glyph: '☀', hue: 54 },
+    { id: 'titantron', label: 'TITANTRON', kind: 'prop',    h: 4.5,  w: 6.0, url: 'assets/reference/wwe2k26/glb/arena/titantron.glb', glyph: '▣', hue: 280 },
+    { id: 'entrance',  label: 'ENTRANCE',  kind: 'prop',    h: 3.5,  w: 5.0, url: 'assets/reference/wwe2k26/glb/arena/2910_bw_entrance.glb', glyph: '⌂', hue: 190 },
     { id: 'crowd',     label: 'CROWD',     kind: 'crowd',   h: 1.7,  url: 'assets/reference/wwe2k26/glb/audience/C_00_textured.glb', glyph: '♟', hue: 130 },
     { id: 'crowd2',    label: 'CROWD F',   kind: 'crowd',   h: 1.65, url: 'assets/reference/wwe2k26/glb/audience/F_00_textured.glb', glyph: '♟', hue: 330 },
     { id: 'bannon',    label: 'BANNON',    kind: 'wrestler', h: 1.9, url: 'assets/models/BANNON_rigged.glb', img: 'assets/portraits/BANNON.png' },
@@ -189008,8 +189049,9 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
   }
 
   function placeholder(T, cat) {
-    var geo = new T.BoxGeometry(0.8, cat.h, 0.8);
-    var mat = new T.MeshStandardMaterial({ color: new T.Color('hsl(' + (cat.hue || 260) + ',70%,45%)'), transparent: true, opacity: 0.85 });
+    var pw = Math.min(0.8, cat.w || 0.8);
+    var geo = new T.BoxGeometry(pw, cat.h, pw);
+    var mat = new T.MeshStandardMaterial({ color: new T.Color('hsl(' + (cat.hue || 260) + ',45%,40%)'), transparent: true, opacity: 0.55 });
     var m = new T.Mesh(geo, mat);
     m.position.y = cat.h / 2;
     var g = new T.Group(); g.add(m); return g;
@@ -189033,16 +189075,30 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
         new T.GLTFLoader().load(ASSET_BASE + cat.url, function (gltf) {
           try {
             var m = gltf.scene;
+            m.updateMatrixWorld(true);
             var bb = new T.Box3().setFromObject(m);
-            var h = Math.max(0.01, bb.max.y - bb.min.y);
-            m.scale.setScalar(cat.h / h);
+            var size = new T.Vector3(); bb.getSize(size);
+            var fitH = cat.h / Math.max(0.01, size.y);
+            var fitW = (cat.w || 99) / Math.max(0.01, size.x, size.z);
+            m.scale.setScalar(Math.min(fitH, fitW));
+            m.updateMatrixWorld(true);
             bb.setFromObject(m);
-            m.position.y -= bb.min.y;
+            var ctr = new T.Vector3(); bb.getCenter(ctr);
+            m.position.x -= ctr.x; m.position.z -= ctr.z; m.position.y -= bb.min.y;
+            m.traverse(function (o) {
+              if (o.isMesh) {
+                o.castShadow = true;
+                if (o.material && o.material.clone) o.material = o.material.clone();
+              }
+            });
             holder.remove(ph);
             holder.add(m);
             markSelected();
-          } catch (e) { /* keep placeholder */ }
-        }, undefined, function () { /* keep placeholder: asset not packed yet */ });
+          } catch (e) { try { console.warn('[MSPAWN] fit failed ' + cat.url, e); } catch (_) {} }
+        }, undefined, function (err) {
+          try { console.warn('[MSPAWN] asset load failed: ' + ASSET_BASE + cat.url, err); } catch (_) {}
+          toast(cat.label + ' asset missing — placeholder shown');
+        });
       } catch (e) { /* keep placeholder */ }
     }
   }
@@ -189052,8 +189108,10 @@ try{ console.log('%c[BANNON_TRI_BUDGET] live v' + VERSION + ' — budget ' + BUD
       if (!it.obj) return;
       it.obj.traverse(function (o) {
         if (o.isMesh && o.material && o.material.emissive) {
-          o.material = o.material.clone ? o.material : o.material;
-          try { o.material.emissive.setHex(it === selected ? 0x664400 : 0x000000); } catch (e) {}
+          if (!o.material.userData.mspawnCloned && o.material.clone) {
+            o.material = o.material.clone(); o.material.userData.mspawnCloned = true;
+          }
+          try { o.material.emissive.setHex(it === selected ? 0x2a1a00 : 0x000000); } catch (e) {}
         }
       });
     });
