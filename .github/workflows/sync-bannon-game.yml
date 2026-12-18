@@ -1,0 +1,60 @@
+name: sync-bannon-game-live
+# Puts the newest mhvnsnt/Bannon-game main build on the live site at /game/
+# (https://mhvnsnt.github.io/Bannon-play/game/). Runs on its own every 3 hours,
+# on demand, and whenever this file changes. Uses the same asset picker the APK
+# uses (scripts/bundle_apk_assets.cjs), so the site carries what the game loads;
+# big character models keep streaming from the CDN as they do on the phone.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/sync-bannon-game.yml']
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: sync-bannon-game
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: play
+      - uses: actions/checkout@v4
+        with:
+          repository: mhvnsnt/Bannon-game
+          ref: main
+          path: game-src
+          fetch-depth: 1
+          lfs: false
+      - name: Build the live game folder
+        run: |
+          set -euo pipefail
+          SRC="$GITHUB_WORKSPACE/game-src"
+          OUT="$GITHUB_WORKSPACE/play/game"
+          rm -rf "$OUT"
+          mkdir -p "$OUT"
+          node "$SRC/scripts/bundle_apk_assets.cjs" "$SRC/index.html" "$OUT"
+          cp "$SRC/index.html" "$OUT/index.html"
+          for f in manifest.json roster.json; do [ -f "$SRC/$f" ] && cp "$SRC/$f" "$OUT/$f"; done
+          SHA="$(git -C "$SRC" rev-parse HEAD)"
+          printf '{"source":"mhvnsnt/Bannon-game","branch":"main","commit":"%s","built":"%s"}\n' "$SHA" "$(date -u +%FT%TZ)" > "$OUT/BUILD.json"
+          SIZE_MB=$(du -sm "$OUT" | cut -f1)
+          echo "live game folder: ${SIZE_MB} MB"
+          if [ "$SIZE_MB" -gt 700 ]; then echo "too big for GitHub Pages (limit 1 GB per site)"; exit 1; fi
+          echo "SHA=$SHA" >> "$GITHUB_ENV"
+      - name: Commit and push to the live site
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/play"
+          git config user.name mhvnsnt
+          git config user.email mhvnsnt@users.noreply.github.com
+          git add -A game
+          if git diff --cached --quiet; then echo "live build already current"; exit 0; fi
+          git commit -m "Live build: Bannon-game main ${SHA:0:7}"
+          for i in 1 2 3; do git pull --rebase origin main && git push origin HEAD:main && exit 0; sleep 10; done
+          exit 1

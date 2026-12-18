@@ -17,3 +17,11 @@ Agent handoff for this repo. Standing rules below govern all work here.
 
 Tools/accounts registry: docs/higgsfield-anime-pipeline/TOOLS_AND_ACCOUNTS.md in show repos (Flow Pro primary incl. Marquise Whitaker Gmail Pro pool, Higgsfield free 10cr held). Anti-slop: locked model sheets, storyboard start/end frames, Frames-to-Video + Ingredients, one action per short shot, draft-select-retake, Grease Pencil cleanup, edit/sound/captions; never one-prompt text-to-video as finished shot.
 <!-- /STANDING-RULES-2026-12-16 -->
+
+## Live build of Bannon-game (2026-12-18, Claude, bannon channel)
+
+- Marq (2026-12-14, verbatim): "Bro, you can do all that live build. Stop telling me stuff that's for me, bro, that you can do."
+- Marq (2026-12-14, verbatim): "Just do everything that needs to be done, bro. Stop asking me questions. Stop waiting and holding stuff up. Just keep autonomously working till everything's done, bro."
+- Bannon-game's own Pages switch can't be flipped from Claude's GitHub access, so the newest Bannon-game main build now goes live here instead, at https://mhvnsnt.github.io/Bannon-play/game/ .
+- `.github/workflows/sync-bannon-game.yml` rebuilds `game/` from Bannon-game main every 3 hours (and on demand): index.html + the asset set `scripts/bundle_apk_assets.cjs` picks for the APK; characters stream from the CDN as on the phone. `game/BUILD.json` names the Bannon-game commit that is live.
+- The root of this site (index.html, mspawn.html) is untouched.
